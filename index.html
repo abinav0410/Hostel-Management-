@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hostel Management System — Room Allotment & Rentals</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #2d3748;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.92rem; margin-top: 2px; }
+    .header-actions { display: flex; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      padding: 9px 16px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--surface-2); }
+    .btn-sm { padding: 5px 11px; font-size: 0.8rem; border-radius: 6px; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn-success { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .btn-success:hover { background: rgba(16, 185, 129, 0.28); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: rgba(17, 24, 39, 0.85); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px; backdrop-filter: blur(8px);
+    }
+    .kpi-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-value { font-size: 1.85rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Room Cards */
+    .rooms-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;
+    }
+    .room-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .room-card:hover { transform: translateY(-2px); border-color: #475569; }
+    .room-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .room-title { font-size: 1.15rem; font-weight: 700; }
+    .room-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .beds-bar { display: flex; gap: 6px; margin-top: 6px; }
+    .bed-pip {
+      height: 10px; flex: 1; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .bed-pip.occupied { background: var(--primary); border-color: var(--primary); }
+    .bed-pip.maint { background: var(--warning); border-color: var(--warning); opacity: 0.5; }
+    .room-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.86rem;
+    }
+
+    /* Badges */
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      display: inline-block;
+    }
+    .badge-available { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .badge-full { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; }
+    .badge-maint, .badge-partial { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge-overdue { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .badge-pending { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .badge-paid { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+
+    /* Tables */
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
+    }
+    .search-input, select, input {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; outline: none;
+    }
+    .search-input:focus, select:focus, input:focus { border-color: var(--primary); }
+    .table-wrap {
+      overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left; }
+    th {
+      background: rgba(30, 41, 59, 0.7); color: var(--muted); font-weight: 600;
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid rgba(45, 55, 72, 0.6); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 440px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .form-group { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; padding: 12px 18px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.88rem; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      display: none; z-index: 100;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Hostel Management System</h1>
+        <p>Room Allotment, Bed Occupancy &amp; Monthly Rental Ledger</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" onclick="loadData()">Refresh</button>
+        <button class="btn btn-primary" onclick="openAllotModal()">+ Allot Room</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpi-grid"></section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="rooms">Rooms &amp; Occupancy</button>
+      <button class="tab-btn" data-tab="allotments">Active Allotments</button>
+      <button class="tab-btn" data-tab="invoices">Rent &amp; Invoices</button>
+      <button class="tab-btn" data-tab="revenue">Revenue Summary</button>
+    </div>
+
+    <div id="tab-rooms" class="tab-panel active">
+      <div class="toolbar">
+        <input class="search-input" id="room-search" placeholder="Search room or hostel..." oninput="renderRooms()" />
+        <select id="room-status-filter" onchange="renderRooms()">
+          <option value="ALL">All Statuses</option>
+          <option value="Available">Available</option>
+          <option value="Full">Full</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+      </div>
+      <div class="rooms-grid" id="rooms-grid"></div>
+    </div>
+
+    <div id="tab-allotments" class="tab-panel">
+      <div class="toolbar">
+        <input class="search-input" id="allotment-search" placeholder="Search resident, room, or enrollment..." oninput="renderAllotments()" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Resident</th>
+              <th>Enrollment</th>
+              <th>Hostel</th>
+              <th>Room / Bed</th>
+              <th>Type</th>
+              <th>Check-In</th>
+              <th>Monthly Rent</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="allotments-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-invoices" class="tab-panel">
+      <div class="toolbar">
+        <input class="search-input" id="invoice-search" placeholder="Search resident or month (YYYY-MM)..." oninput="renderInvoices()" />
+        <select id="invoice-status-filter" onchange="renderInvoices()">
+          <option value="ALL">All Invoices</option>
+          <option value="Overdue">Overdue</option>
+          <option value="Pending">Pending</option>
+          <option value="Partially Paid">Partially Paid</option>
+          <option value="Paid">Paid</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Resident</th>
+              <th>Room</th>
+              <th>Billed</th>
+              <th>Paid</th>
+              <th>Balance Due</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="invoices-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-revenue" class="tab-panel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hostel</th>
+              <th>Billing Month</th>
+              <th>Total Billed</th>
+              <th>Total Collected</th>
+              <th>Outstanding</th>
+            </tr>
+          </thead>
+          <tbody id="revenue-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Allot Room Modal -->
+  <div class="modal-backdrop" id="allot-modal">
+    <div class="modal">
+      <h2>Allot Room &amp; Bed</h2>
+      <div class="form-group">
+        <label>Resident (Unassigned)</label>
+        <select id="allot-resident"></select>
+      </div>
+      <div class="form-group">
+        <label>Available Room</label>
+        <select id="allot-room"></select>
+      </div>
+      <div class="form-group">
+        <label>Bed Number</label>
+        <input type="number" id="allot-bed" min="1" value="1" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('allot-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitAllotment()">Confirm Allotment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Record Payment Modal -->
+  <div class="modal-backdrop" id="pay-modal">
+    <div class="modal">
+      <h2>Record Rent Payment</h2>
+      <input type="hidden" id="pay-invoice-id" />
+      <div class="form-group">
+        <label>Resident &amp; Month</label>
+        <input type="text" id="pay-label" disabled />
+      </div>
+      <div class="form-group">
+        <label>Amount Paid (INR)</label>
+        <input type="number" id="pay-amount" min="1" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Payment Method</label>
+        <select id="pay-method">
+          <option value="UPI">UPI</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Card">Card</option>
+          <option value="Cash">Cash</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Transaction Reference</label>
+        <input type="text" id="pay-ref" placeholder="e.g. UPI-20261208-001" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('pay-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitPayment()">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let state = { hostel_summary: [], rooms: [], allotments: [], invoices: [], unassigned_residents: [], revenue_summary: [] };
+    const fmt = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    async function loadData() {
+      const res = await fetch("/api/overview");
+      state = await res.json();
+      renderKPIs();
+      renderRooms();
+      renderAllotments();
+      renderInvoices();
+      renderRevenue();
+    }
+
+    function renderKPIs() {
+      const totalBeds = state.hostel_summary.reduce((s, h) => s + h.total_beds, 0);
+      const occBeds = state.hostel_summary.reduce((s, h) => s + h.occupied_beds, 0);
+      const availBeds = state.hostel_summary.reduce((s, h) => s + h.available_beds, 0);
+      const outstanding = state.invoices.reduce((s, i) => s + Number(i.balance_due), 0);
+      const pct = totalBeds ? ((occBeds / totalBeds) * 100).toFixed(1) : 0;
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Active Occupancy</div>
+          <div class="kpi-value">${occBeds} / ${totalBeds}</div>
+          <div class="kpi-sub">${pct}% beds occupied across ${state.hostel_summary.length} blocks</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Available Beds</div>
+          <div class="kpi-value" style="color: var(--success)">${availBeds}</div>
+          <div class="kpi-sub">Ready for immediate allotment</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Residents</div>
+          <div class="kpi-value">${state.allotments.length}</div>
+          <div class="kpi-sub">${state.unassigned_residents.length} unassigned in directory</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Outstanding Rent</div>
+          <div class="kpi-value" style="color: var(--warning)">${fmt(outstanding)}</div>
+          <div class="kpi-sub">Pending &amp; overdue balances</div>
+        </div>
+      `;
+    }
+
+    function statusBadge(st) {
+      const map = {
+        "Available": "badge-available", "Full": "badge-full", "Maintenance": "badge-maint",
+        "Paid": "badge-paid", "Pending": "badge-pending", "Partially Paid": "badge-partial", "Overdue": "badge-overdue"
+      };
+      return `<span class="badge ${map[st] || ''}">${st}</span>`;
+    }
+
+    function renderRooms() {
+      const q = document.getElementById("room-search").value.toLowerCase();
+      const st = document.getElementById("room-status-filter").value;
+      const filtered = state.rooms.filter(r =>
+        (st === "ALL" || r.effective_status === st) &&
+        (r.room_number.toLowerCase().includes(q) || r.hostel_name.toLowerCase().includes(q) || r.room_type.toLowerCase().includes(q))
+      );
+
+      document.getElementById("rooms-grid").innerHTML = filtered.map(r => {
+        const pips = Array.from({ length: r.capacity }, (_, i) => {
+          if (r.effective_status === "Maintenance") return `<div class="bed-pip maint"></div>`;
+          return `<div class="bed-pip ${i < r.occupied_beds ? 'occupied' : ''}"></div>`;
+        }).join("");
+
+        return `
+          <div class="room-card">
+            <div>
+              <div class="room-top">
+                <div>
+                  <div class="room-title">${r.room_number}</div>
+                  <div class="room-meta">${r.hostel_name} &bull; Floor ${r.floor_number} &bull; ${r.room_type}</div>
+                </div>
+                ${statusBadge(r.effective_status)}
+              </div>
+              <div class="beds-bar" title="${r.occupied_beds} of ${r.capacity} beds occupied">${pips}</div>
+            </div>
+            <div class="room-footer">
+              <div><strong>${fmt(r.standard_monthly_rent)}</strong><span style="color:var(--muted)">/mo</span></div>
+              ${r.effective_status === "Available"
+                ? `<button class="btn btn-sm btn-primary" onclick="openAllotModal(${r.room_id})">Allot Bed (${r.available_beds} left)</button>`
+                : `<span style="color:var(--muted)">${r.occupied_beds}/${r.capacity} beds</span>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAllotments() {
+      const q = document.getElementById("allotment-search").value.toLowerCase();
+      const rows = state.allotments.filter(a =>
+        a.full_name.toLowerCase().includes(q) || a.room_number.toLowerCase().includes(q) || (a.enrollment_number || "").toLowerCase().includes(q)
+      );
+      document.getElementById("allotments-body").innerHTML = rows.map(a => `
+        <tr>
+          <td><strong>${a.full_name}</strong><div style="font-size:0.78rem;color:var(--muted)">${a.phone}</div></td>
+          <td>${a.enrollment_number || "-"}</td>
+          <td>${a.hostel_name}</td>
+          <td><strong>${a.room_number}</strong> (Bed ${a.bed_number})</td>
+          <td>${a.room_type}</td>
+          <td>${a.check_in_date}</td>
+          <td>${fmt(a.agreed_monthly_rent)}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="vacateAllotment(${a.allotment_id}, '${a.full_name}')">Vacate</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderInvoices() {
+      const q = document.getElementById("invoice-search").value.toLowerCase();
+      const st = document.getElementById("invoice-status-filter").value;
+      const rows = state.invoices.filter(i =>
+        (st === "ALL" || i.invoice_status === st) &&
+        (i.full_name.toLowerCase().includes(q) || i.billing_month.includes(q) || i.room_number.toLowerCase().includes(q))
+      );
+      document.getElementById("invoices-body").innerHTML = rows.map(i => `
+        <tr>
+          <td><strong>${i.billing_month}</strong></td>
+          <td>${i.full_name}</td>
+          <td>${i.room_number}</td>
+          <td>${fmt(i.total_amount)}</td>
+          <td>${fmt(i.total_paid)}</td>
+          <td><strong>${fmt(i.balance_due)}</strong></td>
+          <td>${i.due_date}</td>
+          <td>${statusBadge(i.invoice_status)}</td>
+          <td>
+            ${Number(i.balance_due) > 0
+              ? `<button class="btn btn-sm btn-success" onclick="openPayModal(${i.invoice_id}, '${i.full_name} (${i.billing_month})', ${i.balance_due})">Record Payment</button>`
+              : `<span style="color:var(--muted)">Settled</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRevenue() {
+      document.getElementById("revenue-body").innerHTML = state.revenue_summary.map(r => `
+        <tr>
+          <td><strong>${r.hostel_name}</strong></td>
+          <td>${r.billing_month}</td>
+          <td>${fmt(r.total_billed)}</td>
+          <td style="color:var(--success)">${fmt(r.total_collected)}</td>
+          <td style="color:var(--warning)">${fmt(r.total_outstanding)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function pickFirstAvailableBed(roomId) {
+      const room = state.rooms.find(r => String(r.room_id) === String(roomId));
+      const bedInput = document.getElementById("allot-bed");
+      if (!room) return;
+      const occupied = new Set(room.occupied_bed_numbers || []);
+      let firstFree = 1;
+      while (occupied.has(firstFree) && firstFree < room.capacity) firstFree++;
+      bedInput.max = room.capacity;
+      bedInput.value = firstFree;
+    }
+
+    function openAllotModal(preselectedRoomId = null) {
+      const resSel = document.getElementById("allot-resident");
+      resSel.innerHTML = state.unassigned_residents.length
+        ? state.unassigned_residents.map(r => `<option value="${r.resident_id}">${r.full_name} (${r.gender} - ${r.enrollment_number})</option>`).join("")
+        : `<option value="">No unassigned residents</option>`;
+
+      const availRooms = state.rooms.filter(r => r.effective_status === "Available");
+      const roomSel = document.getElementById("allot-room");
+      roomSel.innerHTML = availRooms.map(r => `<option value="${r.room_id}">${r.hostel_name} — ${r.room_number} (${r.available_beds} bed left, ${fmt(r.standard_monthly_rent)})</option>`).join("");
+      if (preselectedRoomId) roomSel.value = String(preselectedRoomId);
+      roomSel.onchange = () => pickFirstAvailableBed(roomSel.value);
+      pickFirstAvailableBed(roomSel.value);
+      document.getElementById("allot-modal").classList.add("open");
+    }
+
+    async function submitAllotment() {
+      const resident_id = document.getElementById("allot-resident").value;
+      const room_id = document.getElementById("allot-room").value;
+      const bed_number = document.getElementById("allot-bed").value;
+      if (!resident_id || !room_id) return showToast("Select a resident and room");
+
+      const res = await fetch("/api/allotments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resident_id, room_id, bed_number })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || "Failed to allot room");
+      closeModal("allot-modal");
+      showToast(data.message);
+      loadData();
+    }
+
+    async function vacateAllotment(id, name) {
+      if (!confirm(`Vacate ${name} from this room?`)) return;
+      const res = await fetch(`/api/allotments/${id}/vacate`, { method: "POST" });
+      const data = await res.json();
+      showToast(data.message || data.error);
+      loadData();
+    }
+
+    function openPayModal(invoiceId, label, balance) {
+      document.getElementById("pay-invoice-id").value = invoiceId;
+      document.getElementById("pay-label").value = label;
+      document.getElementById("pay-amount").value = balance;
+      document.getElementById("pay-ref").value = "TXN-" + Date.now();
+      document.getElementById("pay-modal").classList.add("open");
+    }
+
+    async function submitPayment() {
+      const payload = {
+        invoice_id: document.getElementById("pay-invoice-id").value,
+        amount_paid: document.getElementById("pay-amount").value,
+        payment_method: document.getElementById("pay-method").value,
+        transaction_ref: document.getElementById("pay-ref").value
+      };
+      const res = await fetch("/api/payments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error || "Payment failed");
+      closeModal("pay-modal");
+      showToast("Payment recorded (" + data.invoice_status + ")");
+      loadData();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
